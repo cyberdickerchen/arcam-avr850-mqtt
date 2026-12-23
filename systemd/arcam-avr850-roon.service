@@ -1,0 +1,19 @@
+[Unit]
+Description=Roon volume control for the Arcam AVR850
+After=network-online.target arcam-avr850-mqtt.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+LoadCredential=config.yaml:/etc/arcam-avr850-mqtt/config.yaml
+Environment=ARCAM_CONFIG=%d/config.yaml
+# The Roon API saves its pairing (config.json) in the working directory
+StateDirectory=arcam-avr850-roon
+WorkingDirectory=/var/lib/arcam-avr850-roon
+ExecStart=/usr/bin/env node /opt/arcam-avr850-mqtt/roon-extension/index.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

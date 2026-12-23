@@ -1,0 +1,19 @@
+{
+  "name": "arcam-avr850-mqtt-roon",
+  "version": "0.9.0",
+  "description": "Roon volume control for Arcam AVR850 via MQTT bridge",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "node-roon-api": "github:roonlabs/node-roon-api",
+    "node-roon-api-volume-control": "github:roonlabs/node-roon-api-volume-control",
+    "node-roon-api-status": "github:roonlabs/node-roon-api-status",
+    "mqtt": "^5.0.0",
+    "yaml": "^2.0.0"
+  }
+}

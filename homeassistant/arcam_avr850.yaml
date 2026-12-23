@@ -1,0 +1,65 @@
+# Optional Home Assistant package: one media player built from the bridge's
+# entities. Copy it into your packages folder, see the README.
+
+template:
+  - sensor:
+      - name: "Arcam AVR850 Volume Level"
+        unique_id: arcam_avr850_volume_level
+        state: "{{ (states('number.arcam_avr850_volume_z1') | float(0)) / 99 }}"
+        state_class: measurement
+        availability: "{{ has_value('number.arcam_avr850_volume_z1') }}"
+
+media_player:
+  - platform: universal
+    name: Arcam AVR850
+    unique_id: arcam_avr850_media_player
+    device_class: receiver
+    state_template: >
+      {{ states('switch.arcam_avr850_power_z1') }}
+    attributes:
+      volume_level: sensor.arcam_avr850_volume_level
+      is_volume_muted: switch.arcam_avr850_mute_z1
+      source: select.arcam_avr850_source_z1
+      source_list: select.arcam_avr850_source_z1|options
+      sound_mode: select.arcam_avr850_decode_mode_2ch
+      sound_mode_list: select.arcam_avr850_decode_mode_2ch|options
+    commands:
+      turn_on:
+        action: switch.turn_on
+        target:
+          entity_id: switch.arcam_avr850_power_z1
+      turn_off:
+        action: switch.turn_off
+        target:
+          entity_id: switch.arcam_avr850_power_z1
+      volume_set:
+        action: mqtt.publish
+        data:
+          topic: "arcam_avr850/zone1/volume/set"
+          payload: "{{ (volume_level * 99) | round(0) | int }}"
+      volume_up:
+        action: mqtt.publish
+        data:
+          topic: "arcam_avr850/zone1/volume_step/set"
+          payload: "UP"
+      volume_down:
+        action: mqtt.publish
+        data:
+          topic: "arcam_avr850/zone1/volume_step/set"
+          payload: "DOWN"
+      volume_mute:
+        action: "switch.turn_{{ 'on' if is_volume_muted else 'off' }}"
+        target:
+          entity_id: switch.arcam_avr850_mute_z1
+      select_source:
+        action: select.select_option
+        target:
+          entity_id: select.arcam_avr850_source_z1
+        data:
+          option: "{{ source }}"
+      select_sound_mode:
+        action: select.select_option
+        target:
+          entity_id: select.arcam_avr850_decode_mode_2ch
+        data:
+          option: "{{ sound_mode }}"

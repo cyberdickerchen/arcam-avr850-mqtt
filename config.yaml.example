@@ -1,0 +1,16 @@
+# Arcam AVR850 MQTT bridge. Used by the bridge and the Roon extension.
+
+# AVR850 network settings
+arcam_host: "192.168.1.100"
+arcam_port: 50000
+
+# MQTT broker settings
+mqtt_host: "localhost"
+mqtt_port: 1883
+mqtt_user: ""                  # Set your MQTT username
+mqtt_pass: ""                  # Set your MQTT password, keep the quotes
+mqtt_topic_prefix: "arcam_avr850"
+
+# Timing
+reconnect_interval: 5          # Seconds between reconnect attempts
+heartbeat_interval: 30         # Seconds between heartbeat pings

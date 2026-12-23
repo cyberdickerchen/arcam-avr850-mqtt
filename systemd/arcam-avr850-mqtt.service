@@ -1,0 +1,15 @@
+[Unit]
+Description=Arcam AVR850 to MQTT bridge
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+LoadCredential=config.yaml:/etc/arcam-avr850-mqtt/config.yaml
+ExecStart=/opt/arcam-avr850-mqtt/venv/bin/python /opt/arcam-avr850-mqtt/arcam_avr850_mqtt.py --config %d/config.yaml
+Restart=always
+RestartSec=10
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target
