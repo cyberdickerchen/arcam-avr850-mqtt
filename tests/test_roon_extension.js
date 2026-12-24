@@ -97,8 +97,10 @@ test("no step while a newer volume is on its way", () => {
 test("mute", () => {
     assert.deepStrictEqual(sent(() => device.set_mute(req, "on")), [[`${P}/mute/set`, "ON"]]);
     say(`${P}/mute/state`, "ON");
-    assert.strictEqual(device.last.is_muted, "muted");
-    assert.deepStrictEqual(sent(() => device.set_mute(req, "on")), [[`${P}/mute/set`, "OFF"]]);
+    // Roon ignores anything but a boolean and then sends "on" for unmuting too
+    assert.strictEqual(device.last.is_muted, true);
+    assert.deepStrictEqual(sent(() => device.set_mute(req, "on")), [[`${P}/mute/set`, "ON"]]);
+    assert.deepStrictEqual(sent(() => device.set_mute(req, "toggle")), [[`${P}/mute/set`, "OFF"]]);
     say(`${P}/mute/state`, "OFF");
     assert.deepStrictEqual(sent(() => device.set_mute(req, "off")), [[`${P}/mute/set`, "OFF"]]);
 });

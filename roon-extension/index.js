@@ -127,7 +127,7 @@ function updateRoonState() {
     if (!volumeDevice) return;
     volumeDevice.update_state({
         volume_value: currentVolume,
-        is_muted:     currentMute ? "muted" : "unmuted",
+        is_muted:     currentMute,
     });
 }
 
@@ -161,7 +161,7 @@ const roon = new RoonApi({
                 volume_max:    99,
                 volume_step:   1,
                 volume_value:  currentVolume,
-                is_muted:      currentMute ? "muted" : "unmuted",
+                is_muted:      currentMute,
             },
 
             set_volume: function (req, mode, value) {
@@ -193,9 +193,7 @@ const roon = new RoonApi({
 
             set_mute: function (req, mode) {
                 if (!online) return req.send_complete("Failed");
-                // Roon's mute button was seen to send "on" for unmuting too, so
-                // everything but "off" toggles
-                const mute = mode === "off" ? false : !currentMute;
+                const mute = mode === "toggle" ? !currentMute : mode === "on";
                 mqttClient.publish(TOPICS.muteSet, mute ? "ON" : "OFF");
                 req.send_complete("Success");
             },
