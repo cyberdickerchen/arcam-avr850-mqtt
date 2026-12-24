@@ -53,7 +53,9 @@ let requestTimer;
 const REQUEST_TIMEOUT = 3000;
 const MAX_STEPS = 5;
 let online        = false;   // broker, bridge and receiver all connected
-let currentMute   = false;
+let currentMute   = false;   // as shown in Roon
+let receiverMute  = false;   // as reported by the receiver
+let muteTimer     = null;    // set while a mute command is unconfirmed
 let currentPower  = false;
 let volumeDevice  = null;
 
@@ -108,11 +110,10 @@ mqttClient.on("message", (topic, payload) => {
             updateRoonStatus();
         }
     } else if (topic === TOPICS.muteState) {
-        const muted = msg === "ON";
-        if (muted !== currentMute) {
-            currentMute = muted;
-            updateRoonState();
-        }
+        receiverMute = msg === "ON";
+        // While a command is on its way, this may still be the answer to the one before
+        if (muteTimer && receiverMute !== currentMute) return;
+        showReceiverMute();
     } else if (topic === TOPICS.powerState) {
         const on = msg === "ON";
         if (on !== currentPower) {
@@ -122,6 +123,14 @@ mqttClient.on("message", (topic, payload) => {
         }
     }
 });
+
+function showReceiverMute() {
+    clearTimeout(muteTimer);
+    muteTimer = null;
+    if (receiverMute === currentMute) return;
+    currentMute = receiverMute;
+    updateRoonState();
+}
 
 function updateRoonState() {
     if (!volumeDevice) return;
@@ -195,6 +204,12 @@ const roon = new RoonApi({
                 if (!online) return req.send_complete("Failed");
                 const mute = mode === "toggle" ? !currentMute : mode === "on";
                 mqttClient.publish(TOPICS.muteSet, mute ? "ON" : "OFF");
+                // The receiver takes 0.3 s to confirm. Show it at once, and take it
+                // back if no confirmation comes
+                currentMute = mute;
+                clearTimeout(muteTimer);
+                muteTimer = setTimeout(showReceiverMute, REQUEST_TIMEOUT);
+                updateRoonState();
                 req.send_complete("Success");
             },
         });

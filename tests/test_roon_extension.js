@@ -95,14 +95,35 @@ test("no step while a newer volume is on its way", () => {
 });
 
 test("mute", () => {
-    assert.deepStrictEqual(sent(() => device.set_mute(req, "on")), [[`${P}/mute/set`, "ON"]]);
-    say(`${P}/mute/state`, "ON");
-    // Roon ignores anything but a boolean and then sends "on" for unmuting too
+    const set = (mode) => sent(() => device.set_mute(req, mode));
+    const state = (value) => say(`${P}/mute/state`, value);
+    assert.deepStrictEqual(set("on"), [[`${P}/mute/set`, "ON"]]);
+    // Shown at once, and as a boolean: Roon ignores anything else
     assert.strictEqual(device.last.is_muted, true);
-    assert.deepStrictEqual(sent(() => device.set_mute(req, "on")), [[`${P}/mute/set`, "ON"]]);
-    assert.deepStrictEqual(sent(() => device.set_mute(req, "toggle")), [[`${P}/mute/set`, "OFF"]]);
+    state("ON");
+    assert.deepStrictEqual(set("on"), [[`${P}/mute/set`, "ON"]]);
+    assert.deepStrictEqual(set("toggle"), [[`${P}/mute/set`, "OFF"]]);
+    assert.strictEqual(device.last.is_muted, false);
+    state("OFF");
+    state("ON");                                            // from the remote control
+    assert.strictEqual(device.last.is_muted, true);
+    state("OFF");
+});
+
+test("quick mute presses don't flicker", () => {
+    device.set_mute(req, "on");
+    device.set_mute(req, "off");
+    say(`${P}/mute/state`, "ON");                           // the answer to the first
+    assert.strictEqual(device.last.is_muted, false);
     say(`${P}/mute/state`, "OFF");
-    assert.deepStrictEqual(sent(() => device.set_mute(req, "off")), [[`${P}/mute/set`, "OFF"]]);
+    assert.strictEqual(device.last.is_muted, false);
+});
+
+test("a refused mute is taken back", () => {
+    device.set_mute(req, "on");
+    assert.strictEqual(device.last.is_muted, true);
+    mock.timers.tick(3000);
+    assert.strictEqual(device.last.is_muted, false);
 });
 
 test("offline again", () => {
