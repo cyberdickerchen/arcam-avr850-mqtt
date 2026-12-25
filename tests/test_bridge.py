@@ -3,6 +3,7 @@
 Needs mosquitto installed. Run: python -m unittest discover -s tests -v
 """
 
+import asyncio
 import json
 import os
 import shutil
@@ -349,6 +350,17 @@ class SilentReceiverTest(BridgeTest):
 
 for _name in [n for n in vars(BridgeTest) if n.startswith("test_")]:
     setattr(SilentReceiverTest, _name, None)
+
+
+class UnreachableReceiverTest(unittest.TestCase):
+    def test_it_is_logged_once(self):
+        connection = bridge.ArcamConnection("127.0.0.1", free_port())
+
+        async def attempts():
+            return [await connection.connect() for _ in range(5)]
+        with self.assertLogs("arcam_bridge", "WARNING") as logs:
+            self.assertEqual(asyncio.run(attempts()), [False] * 5)
+        self.assertEqual(len(logs.output), 1)
 
 
 class HelperTest(unittest.TestCase):

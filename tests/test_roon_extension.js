@@ -126,6 +126,14 @@ test("a refused mute is taken back", () => {
     assert.strictEqual(device.last.is_muted, false);
 });
 
+test("a broker that is away is logged once", () => {
+    const log = mock.method(console, "error", () => {});
+    for (let i = 0; i < 3; i++) handlers.error(Object.assign(new Error(""), { code: "ECONNREFUSED" }));
+    assert.strictEqual(log.mock.callCount(), 1);
+    assert.match(log.mock.calls[0].arguments.join(" "), /ECONNREFUSED/);
+    log.mock.restore();
+});
+
 test("offline again", () => {
     handlers.close();
     assert.deepStrictEqual(sent(() => device.set_volume(req, "absolute", 90)), []);

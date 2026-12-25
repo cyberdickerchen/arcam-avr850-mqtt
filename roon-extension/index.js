@@ -52,6 +52,7 @@ let requestedVolume = null;  // sent to the receiver, not confirmed yet; forgott
 let requestTimer;
 const REQUEST_TIMEOUT = 3000;
 const MAX_STEPS = 5;
+let lastProblem   = null;    // logged once, not every few seconds
 let online        = false;   // broker, bridge and receiver all connected
 let currentMute   = false;   // as shown in Roon
 let receiverMute  = false;   // as reported by the receiver
@@ -75,11 +76,14 @@ const mqttClient = mqtt.connect({
 
 mqttClient.on("connect", () => {
     console.log("MQTT connected");
+    lastProblem = null;
     mqttClient.subscribe([TOPICS.status, TOPICS.volumeState, TOPICS.muteState, TOPICS.powerState]);
 });
 
 mqttClient.on("error", (err) => {
-    console.error("MQTT error:", err.message);
+    const problem = err.message || err.code || String(err);
+    if (problem !== lastProblem) console.error("MQTT error, trying again until it works:", problem);
+    lastProblem = problem;
 });
 
 mqttClient.on("close", () => {

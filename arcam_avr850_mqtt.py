@@ -547,6 +547,7 @@ class ArcamConnection:
         self._reader: Optional[asyncio.StreamReader] = None
         self._writer: Optional[asyncio.StreamWriter] = None
         self._lock = asyncio.Lock()
+        self._failed = False  # the last attempt to connect
         self._last_sent = 0.0
         self.last_received = 0.0
         self.on_alive: Optional[Callable] = None  # called for the first packet
@@ -566,10 +567,15 @@ class ArcamConnection:
             )
             self.last_received = time.monotonic()
             self._alive = False
+            self._failed = False
             log.info("Connected to AVR850 at %s:%d", self.host, self.port)
             return True
         except (OSError, asyncio.TimeoutError) as e:
-            log.warning("AVR connection failed: %s", str(e) or "timed out")
+            # Once, not every few seconds while the receiver is off
+            log.log(logging.DEBUG if self._failed else logging.WARNING,
+                    "AVR connection failed, trying again until it works: %s",
+                    str(e) or "timed out")
+            self._failed = True
             return False
 
     async def disconnect(self):
