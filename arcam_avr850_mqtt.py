@@ -1204,7 +1204,7 @@ class ArcamMQTTBridge:
         self._setup_mqtt()
         self._mqtt.loop_start()
 
-        reconnect_interval = self.cfg.get("reconnect_interval", 5)
+        reconnect_interval = self.cfg.get("reconnect_interval", 2)
         heartbeat_interval = self.cfg.get("heartbeat_interval", 30)
 
         while self._running:
@@ -1386,7 +1386,7 @@ def load_config(config_path: Optional[str]) -> dict:
     config.setdefault("mqtt_host", "localhost")
     config.setdefault("mqtt_port", 1883)
     config.setdefault("mqtt_topic_prefix", "arcam_avr850")
-    config.setdefault("reconnect_interval", 5)
+    config.setdefault("reconnect_interval", 2)
     config.setdefault("heartbeat_interval", 30)
 
     for key, high in (("arcam_port", 65535), ("mqtt_port", 65535),

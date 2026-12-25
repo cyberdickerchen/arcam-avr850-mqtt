@@ -100,6 +100,8 @@ Most settings have a `state` and a `set` topic, for example:
 - **Switching on may not work.** The AVR850 used for testing left the network within about 90 seconds of being switched
   off, and then nothing sent over the network reaches it. An infrared blaster does. The bridge keeps trying and
   reconnects when the receiver is back.
+- After being switched on, the receiver takes half a minute to a minute before it can be reached over the network. Until
+  then, changes from Home Assistant or Roon are refused.
 - Zone 2 has no command to select `DISPLAY`; it is in the list because the receiver might report it.
 - Commands sent while the receiver is not connected are dropped, and so are retained commands. Otherwise an old volume
   could come back later.
