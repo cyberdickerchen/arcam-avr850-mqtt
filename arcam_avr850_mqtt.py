@@ -716,6 +716,9 @@ class ArcamMQTTBridge:
     """Orchestrates the AVR connection, state tracking, and MQTT."""
 
     def __init__(self, config: dict):
+        # The main zone's last volume command: what it asked for (None = a step), and until when
+        # its confirmation may still be on the way
+        self._volume_asked: tuple[Optional[int], float] = (None, 0.0)
         self.cfg = config
         self.state = ArcamState()
         self.conn = ArcamConnection(
@@ -1103,6 +1106,8 @@ class ArcamMQTTBridge:
                 log.warning("Unknown %s value for zone %d: %s",
                             entity, zone, payload)
                 return
+            if entity == "volume_step" and zone == 1:
+                self._volume_asked = (None, time.monotonic() + 1)
             await c.send_command(zone, CommandCode.SIMULATE_RC5, bytes(code))
 
         elif entity == "volume":
@@ -1113,6 +1118,18 @@ class ArcamMQTTBridge:
                 now = self.state.volume.get(zone)
                 if now is None or vol >= now:  # quieter than now is fine
                     log.warning("Refused volume %d for zone %d: max_volume is %d", vol, zone, loudest)
+                    return
+            if zone == 1:
+                # One step: the remote's code, so the receiver shows it on its display, which it
+                # doesn't for a volume that is set. Only from a volume that is certain: with an
+                # answer still on the way, the step could start from another one.
+                now = self.state.volume.get(1)
+                asked, until = self._volume_asked
+                certain = time.monotonic() >= until or (asked is not None and asked == now)
+                self._volume_asked = (vol, time.monotonic() + 1)
+                if certain and now is not None and abs(vol - now) == 1:
+                    code = RC5_VOLUME_STEP[1]["UP" if vol > now else "DOWN"]
+                    await c.send_command(1, CommandCode.SIMULATE_RC5, bytes(code))
                     return
             await c.send_command(zone, CommandCode.VOLUME, bytes([vol]))
 

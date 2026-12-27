@@ -104,6 +104,8 @@ Most settings have a `state` and a `set` topic, for example:
   then, changes from Home Assistant or Roon are refused.
 - `max_volume` in `config.yaml` keeps slips on a slider from getting loud: a louder volume is refused, from Home Assistant,
   Roon or MQTT alike, and steps up stop there. The remote control and the knob still go higher.
+- The receiver shows a volume on its front display only when it is changed in steps, as by the remote control. So a change by
+  one in the main zone is sent as a step; larger ones are set directly and don't light the display.
 - Zone 2 has no command to select `DISPLAY`; it is in the list because the receiver might report it.
 - Commands sent while the receiver is not connected are dropped, and so are retained commands. Otherwise an old volume
   could come back later.

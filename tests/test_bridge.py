@@ -239,6 +239,26 @@ class BridgeTest(unittest.TestCase):
         times = list(self.avr.times)
         self.assertGreater(min(b - a for a, b in zip(times, times[1:])), 0.15)
 
+    def test_one_step_is_sent_as_the_remote_does(self):
+        up, down = (bytes([0x21, 1, 0x08, 2, *bridge.RC5_VOLUME_STEP[1][d], 0x0D]) for d in ("UP", "DOWN"))
+        self.assertSends("zone1/volume/set", "43", *up)
+        self.avr.push(1, 0x0D, 43)
+        self.assertTopic("zone1/volume/state", "43")
+        self.assertSends("zone1/volume/set", "42", *down)
+        # 42 not confirmed: a step could now start from 42 or 43, so the volume is set
+        self.assertSends("zone1/volume/set", "44", 0x21, 1, 0x0D, 1, 44, 0x0D)
+        self.avr.received.clear()
+        self.send("zone1/volume/set", "42")
+        self.assertTrue(wait_for(lambda: 42 in self.volumes_sent()))
+        self.assertNotIn(down, self.avr.received)
+        # nor right after a step from elsewhere
+        self.avr.push(1, 0x0D, 42)
+        self.assertTopic("zone1/volume/state", "42")
+        self.assertSends("zone1/volume_step/set", "UP", *up)
+        self.assertSends("zone1/volume/set", "43", 0x21, 1, 0x0D, 1, 43, 0x0D)
+        # Zone 2 has no display
+        self.assertSends("zone2/volume/set", "43", 0x21, 2, 0x0D, 1, 43, 0x0D)
+
     def test_newer_commands_overtake_a_backlog(self):
         for _ in range(100):
             self.send("zone1/volume_step/set", "UP")
