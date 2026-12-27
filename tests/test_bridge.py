@@ -326,6 +326,32 @@ class BridgeTest(unittest.TestCase):
         self.assertIs(json.loads(self.topics[topic])["enabled_by_default"], False)
 
 
+class MaxVolumeTest(BridgeTest):
+    """max_volume 60. The inherited tests are not repeated."""
+    env = {"MAX_VOLUME": "60"}
+
+    def steps_up(self):
+        return [p for p in self.avr.received if p[2] == 0x08 and tuple(p[4:6]) == tuple(bridge.RC5_VOLUME_STEP[1]["UP"])]
+
+    def test_max_volume(self):
+        self.avr.received.clear()
+        for loud in ("61", "99"):
+            self.send("zone1/volume/set", loud)
+            self.send("zone2/volume/set", loud)
+            time.sleep(0.6)
+        self.assertEqual(self.volumes_sent(), [])
+        self.assertSends("zone1/volume/set", "60", 0x21, 1, 0x0D, 1, 60, 0x0D)
+        # turned up by hand: no step further, but down again also above the limit
+        self.avr.push(1, 0x0D, 70)
+        self.assertTopic("zone1/volume/state", "70")
+        self.avr.received.clear()
+        self.send("zone1/volume_step/set", "UP")
+        self.send("zone1/volume/set", "71")
+        self.assertSends("zone1/volume/set", "65", 0x21, 1, 0x0D, 1, 65, 0x0D)
+        self.assertEqual(self.volumes_sent(), [65])
+        self.assertEqual(self.steps_up(), [])
+
+
 class SilentReceiverTest(BridgeTest):
     """Another prefix and a short heartbeat. The inherited tests are not repeated."""
     prefix = "home/arcam"
@@ -350,6 +376,7 @@ class SilentReceiverTest(BridgeTest):
 
 for _name in [n for n in vars(BridgeTest) if n.startswith("test_")]:
     setattr(SilentReceiverTest, _name, None)
+    setattr(MaxVolumeTest, _name, None)
 
 
 class UnreachableReceiverTest(unittest.TestCase):
@@ -366,7 +393,7 @@ class UnreachableReceiverTest(unittest.TestCase):
 class HelperTest(unittest.TestCase):
     def test_bad_settings_are_refused(self):
         for bad in ({"HEARTBEAT_INTERVAL": "-5"}, {"RECONNECT_INTERVAL": "0"}, {"MQTT_PORT": "x"},
-                    {"MQTT_TOPIC_PREFIX": "a/+"}, {"MQTT_TOPIC_PREFIX": "/"}, {"ARCAM_HOST": ""}):
+                    {"MQTT_TOPIC_PREFIX": "a/+"}, {"MQTT_TOPIC_PREFIX": "/"}, {"ARCAM_HOST": ""}, {"MAX_VOLUME": "0"}, {"MAX_VOLUME": "100"}):
             with mock.patch.dict(os.environ, {"ARCAM_HOST": "x", **bad}), self.assertRaises(SystemExit):
                 bridge.load_config(None)
 

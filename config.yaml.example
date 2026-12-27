@@ -14,3 +14,7 @@ mqtt_topic_prefix: "arcam_avr850"
 # Timing
 reconnect_interval: 2          # Seconds between reconnect attempts
 heartbeat_interval: 30         # Seconds between heartbeat pings
+
+# Loudest volume the bridge will set (1-99); anything above is refused.
+# The remote control and the knob are not affected.
+max_volume: 99

@@ -80,7 +80,7 @@ Enable the extension in Roon under Settings → Extensions. Then open the device
 the receiver and choose "Arcam AVR850" as its volume control. It works through the bridge, so it doesn't take up the
 receiver's only connection.
 
-The slider covers the receiver's full range up to 99, so set a volume limit in Roon.
+The slider covers the receiver's full range up to 99, so set a volume limit in Roon (or `max_volume`, see below).
 
 ## MQTT topics
 
@@ -102,6 +102,8 @@ Most settings have a `state` and a `set` topic, for example:
   reconnects when the receiver is back.
 - After being switched on, the receiver takes half a minute to a minute before it can be reached over the network. Until
   then, changes from Home Assistant or Roon are refused.
+- `max_volume` in `config.yaml` keeps slips on a slider from getting loud: a louder volume is refused, from Home Assistant,
+  Roon or MQTT alike, and steps up stop there. The remote control and the knob still go higher.
 - Zone 2 has no command to select `DISPLAY`; it is in the list because the receiver might report it.
 - Commands sent while the receiver is not connected are dropped, and so are retained commands. Otherwise an old volume
   could come back later.

@@ -1091,6 +1091,12 @@ class ArcamMQTTBridge:
             "power": RC5_POWER, "volume_step": RC5_VOLUME_STEP,
             "mute": RC5_MUTE, "source": RC5_SOURCE,
         }
+        loudest = self.cfg.get("max_volume", 99)
+        if entity == "volume_step" and payload == "UP":
+            now = self.state.volume.get(zone)
+            if now is not None and now >= loudest:
+                log.info("Zone %d stays at %d: max_volume is %d", zone, now, loudest)
+                return
         if entity in rc5_tables:
             code = rc5_tables[entity][zone].get(payload)
             if code is None:
@@ -1103,6 +1109,11 @@ class ArcamMQTTBridge:
             vol = round(float(payload))
             if not 0 <= vol <= 99:  # not clamped: a mistake shouldn't get loud
                 raise ValueError
+            if vol > loudest:
+                now = self.state.volume.get(zone)
+                if now is None or vol >= now:  # quieter than now is fine
+                    log.warning("Refused volume %d for zone %d: max_volume is %d", vol, zone, loudest)
+                    return
             await c.send_command(zone, CommandCode.VOLUME, bytes([vol]))
 
         elif zone != 1:
@@ -1373,6 +1384,7 @@ def load_config(config_path: Optional[str]) -> dict:
         "MQTT_TOPIC_PREFIX": "mqtt_topic_prefix",
         "RECONNECT_INTERVAL": "reconnect_interval",
         "HEARTBEAT_INTERVAL": "heartbeat_interval",
+        "MAX_VOLUME": "max_volume",
     }
     for env_key, cfg_key in env_map.items():
         val = os.environ.get(env_key)
@@ -1388,9 +1400,11 @@ def load_config(config_path: Optional[str]) -> dict:
     config.setdefault("mqtt_topic_prefix", "arcam_avr850")
     config.setdefault("reconnect_interval", 2)
     config.setdefault("heartbeat_interval", 30)
+    config.setdefault("max_volume", 99)
 
     for key, high in (("arcam_port", 65535), ("mqtt_port", 65535),
-                      ("reconnect_interval", 3600), ("heartbeat_interval", 3600)):
+                      ("reconnect_interval", 3600), ("heartbeat_interval", 3600),
+                      ("max_volume", 99)):
         try:
             config[key] = int(config[key])
         except (TypeError, ValueError):
